@@ -18,7 +18,7 @@ Based on [davidramosweb's Cover Time Based](https://github.com/davidramosweb/hom
   - **Hybrid**: wrapper for the main movement, scripts for tilt and/or stop
 - **UI configuration** (config flow + options), YAML still supported, one-click YAML → UI migration
 - **Tilt**: separate tilt times and scripts, *discrete tilt* for fixed slat positions, `tilt_only_when_closed`, `block_tilt_if_open`
-- **Wrapper mode**: follows position changes of the wrapped cover (wall switch, its own app); intermediate positions are sent to the wrapped cover directly when it supports positions
+- **Wrapper mode**: follows position changes of the wrapped cover (wall switch, its own app); optionally sends intermediate positions to the wrapped cover directly
 - **Command delay** for slow RF/motor reaction, applied to start *and* stop
 - **Availability template**, custom services to sync with sensors or captured RF codes
 
@@ -48,6 +48,7 @@ Requires Home Assistant **2024.11** or newer.
 | Open / Close / Stop script | Script mode: required. Wrapper mode: optional stop script, used instead of the cover's own stop |
 | Tilt open / close / stop script | Enables tilt. Missing tilt scripts fall back to the main scripts |
 | Cover entity | Wrapper mode: the cover to wrap |
+| Send positions to the cover entity | Wrapper mode, default off: send intermediate positions to the wrapped cover instead of open/close + timed stop |
 | Send stop at ends | Run STOP also after reaching 0 % / 100 % (interlocked relays) |
 | Always confident | Treat the position as exact (`assumed_state: false`); see below |
 | Tilt only when closed | Tilt only when the cover is fully closed; opening resets tilt to 0 |
@@ -62,7 +63,8 @@ Requires Home Assistant **2024.11** or newer.
 
 ### Wrapper mode
 
-- **Intermediate positions**: if the wrapped cover supports `set_cover_position`, the position is sent to it and it stops by itself. Otherwise the cover is opened/closed and stopped after the calculated time.
+- **Intermediate positions**: by default the cover is opened/closed and stopped after the calculated time (stop script or the cover's own stop).
+  With **Send positions to the cover entity** (`position_via_wrapper: true`) the position is sent to the wrapped cover via `set_cover_position` and it stops by itself. Enable it only if the cover really moves to any position: many covers (e.g. Bubendorff via HomeKit) advertise positions but only open/close.
 - **Following the wrapped cover**: position (and tilt, if the wrapped cover handles tilt) reported by the wrapped cover is taken over whenever that part is not moving under our control. A tilt command that moves the whole cover (discrete slats: *tilt close* = close) therefore still updates the main position.
 
 ### Tilt
@@ -130,6 +132,7 @@ cover:
         travelling_time_up: 28
         travelling_time_down: 29
         cover_entity_id: cover.living_room_motor
+        position_via_wrapper: false                        # motor only knows open/close
         stop_script_entity_id: script.living_room_stop     # wrapped cover cannot stop
         tilting_time_up: 5
         tilting_time_down: 10

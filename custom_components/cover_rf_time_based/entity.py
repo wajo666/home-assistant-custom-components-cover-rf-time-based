@@ -42,6 +42,7 @@ from .const import (
     CONF_BLOCK_TILT_IF_OPEN,
     CONF_COMMAND_DELAY,
     CONF_DISCRETE_TILT,
+    CONF_POSITION_VIA_WRAPPER,
     CONF_TILT_ONLY_WHEN_CLOSED,
     CONF_TILT_STOP_SCRIPT_ENTITY_ID,
     CONF_TILTING_TIME_DOWN,
@@ -94,6 +95,8 @@ class CoverTimeBased(CoverEntity, RestoreEntity):
         self._tilt_only_when_closed = config.tilt_only_when_closed
         self._block_tilt_if_open = config.block_tilt_if_open
         self._discrete_tilt = config.discrete_tilt
+        # Send intermediate positions to the wrapped cover (only if it really supports them)
+        self._position_via_wrapper = config.position_via_wrapper
         self._assume_uncertain_position = not self._always_confident
         self._stopping = False
         # True while the wrapped cover moves to a position by itself (no STOP needed)
@@ -193,6 +196,8 @@ class CoverTimeBased(CoverEntity, RestoreEntity):
         attr[CONF_TRAVELLING_TIME_UP] = self._config.travel_time_up
         attr[CONF_BLOCK_TILT_IF_OPEN] = self._block_tilt_if_open
         attr[CONF_COMMAND_DELAY] = self._config.command_delay
+        if self._cover_entity_id:
+            attr[CONF_POSITION_VIA_WRAPPER] = self._position_via_wrapper
         return attr
 
     # ------------------------------------------------------------------ lifecycle
@@ -383,7 +388,11 @@ class CoverTimeBased(CoverEntity, RestoreEntity):
         self.tc.start_travel(position)
         self.start_auto_updater()
         self.async_write_ha_state()
-        if position not in _ENDS and self._wrapped_supports(CoverEntityFeature.SET_POSITION):
+        if (
+            position not in _ENDS
+            and self._position_via_wrapper
+            and self._wrapped_supports(CoverEntityFeature.SET_POSITION)
+        ):
             # The wrapped cover moves to the position itself: exact, no STOP needed
             self._delegated_position = True
             await self._call_wrapped(SERVICE_SET_COVER_POSITION, {ATTR_POSITION: position})

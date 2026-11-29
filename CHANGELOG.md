@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.1] - 2026-11-29
+
+### Fixed
+- **Wrapper mode: positions are no longer sent to the wrapped cover by default.** 2.3.0 sent intermediate positions via `set_cover_position` whenever the wrapped cover advertised it. Many covers (e.g. Bubendorff via HomeKit) advertise positions but only open/close, so the cover did not stop at the position and no timed STOP was sent. The previous behaviour (open/close + STOP after the calculated time) is back.
+
+### Added
+- Option **Send positions to the cover entity** (`position_via_wrapper`, default off) for wrapped covers that really move to any position.
+
 ## [2.3.0] - 2026-11-29
 
 ### Fixed

@@ -40,6 +40,7 @@ from .const import (
     CONF_COMMAND_DELAY,
     CONF_AVAILABILITY_TEMPLATE,
     CONF_YAML_DEVICE_ID,
+    CONF_POSITION_VIA_WRAPPER,
     DEFAULT_DEVICE_CLASS,
     DEFAULT_TRAVEL_TIME,
     DEFAULT_TILT_TIME,
@@ -49,6 +50,7 @@ from .const import (
     DEFAULT_TILT_ONLY_WHEN_CLOSED,
     DEFAULT_DISCRETE_TILT,
     DEFAULT_COMMAND_DELAY,
+    DEFAULT_POSITION_VIA_WRAPPER,
 )
 from .helpers import PLATFORM_SCHEMA, devices_from_config
 from .models import DeviceConfig, ScriptsConfig, WrapperConfig
@@ -93,6 +95,7 @@ async def async_setup_entry(
         discrete_tilt=config_data.get(CONF_DISCRETE_TILT, DEFAULT_DISCRETE_TILT),
         availability_template=availability_template,
         command_delay=config_data.get(CONF_COMMAND_DELAY, DEFAULT_COMMAND_DELAY),
+        position_via_wrapper=config_data.get(CONF_POSITION_VIA_WRAPPER, DEFAULT_POSITION_VIA_WRAPPER),
     )
 
     scripts_config = ScriptsConfig(

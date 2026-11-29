@@ -31,6 +31,8 @@ from .const import (
     CONF_TILT_STOP_SCRIPT_ENTITY_ID,
     CONF_COMMAND_DELAY,
     CONF_AVAILABILITY_TEMPLATE,
+    CONF_POSITION_VIA_WRAPPER,
+    DEFAULT_POSITION_VIA_WRAPPER,
     DEFAULT_DEVICE_CLASS,
     DEFAULT_TRAVEL_TIME,
     DEFAULT_TILT_TIME,
@@ -321,6 +323,7 @@ class CoverRfTimeBasedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             vol.Required(CONF_COVER_ENTITY_ID): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="cover")
             ),
+            vol.Optional(CONF_POSITION_VIA_WRAPPER, default=DEFAULT_POSITION_VIA_WRAPPER): selector.BooleanSelector(),
             vol.Optional(CONF_STOP_SCRIPT_ENTITY_ID): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="script")
             ),
@@ -536,6 +539,10 @@ class CoverRfTimeBasedOptionsFlow(config_entries.OptionsFlow):
         base[vol.Optional(CONF_COVER_ENTITY_ID, description={"suggested_value": cover_entity} if cover_entity else None)] = selector.EntitySelector(
             selector.EntitySelectorConfig(domain="cover")
         )
+        base[vol.Optional(
+            CONF_POSITION_VIA_WRAPPER,
+            default=self._get_current_value(CONF_POSITION_VIA_WRAPPER, DEFAULT_POSITION_VIA_WRAPPER),
+        )] = selector.BooleanSelector()
 
         stop_script = self._get_current_value(CONF_STOP_SCRIPT_ENTITY_ID)
         base[vol.Optional(CONF_STOP_SCRIPT_ENTITY_ID, description={"suggested_value": stop_script} if stop_script else None)] = selector.EntitySelector(

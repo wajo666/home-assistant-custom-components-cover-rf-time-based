@@ -30,6 +30,7 @@ from .const import (
     CONF_AVAILABILITY_TEMPLATE,
     CONF_DISCRETE_TILT,
     CONF_YAML_DEVICE_ID,
+    CONF_POSITION_VIA_WRAPPER,
     DEFAULT_DISCRETE_TILT,
     DEFAULT_DEVICE_CLASS,
     DEFAULT_TRAVEL_TIME,
@@ -143,6 +144,7 @@ async def _convert_yaml_device_to_ui(
 
         if mode == MODE_WRAPPER:
             ui_config[CONF_COVER_ENTITY_ID] = yaml_config[CONF_COVER_ENTITY_ID]
+            ui_config[CONF_POSITION_VIA_WRAPPER] = bool(yaml_config.get(CONF_POSITION_VIA_WRAPPER, False))
 
         # Copy every configured script (a stop script is common in wrapper mode too)
         for key in (

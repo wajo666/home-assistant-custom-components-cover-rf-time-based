@@ -31,7 +31,8 @@
           "tilt_close_script_entity_id": "Script pre naklápanie dole (voliteľné)",
           "tilt_stop_script_entity_id": "Script pre zastavenie naklápania (voliteľné)",
           "cover_entity_id": "Entita krytu",
-          "availability_template": "Šablóna dostupnosti (voliteľné)"
+          "availability_template": "Šablóna dostupnosti (voliteľné)",
+          "position_via_wrapper": "Posielať pozície cover entite"
         },
         "data_description": {
           "travelling_time_down": "Čas v sekundách na úplné zatvorenie krytu",
@@ -43,9 +44,10 @@
           "always_confident": "Vždy považovať pozíciu za istú (bez neistoty)",
           "tilt_only_when_closed": "Povoliť naklápanie len keď je kryt úplne zatvorený",
           "stop_script_entity_id": "Wrapper režim: použije sa na STOP namiesto cover entity (potrebné, keď cover nevie zastaviť)",
-          "cover_entity_id": "Existujúca cover entita na obalenie. Ak podporuje pozície, medzipozície sa jej posielajú priamo",
+          "cover_entity_id": "Existujúca cover entita na obalenie",
           "availability_template": "Šablóna na určenie dostupnosti krytu (napr. {{ is_state('binary_sensor.rf_bridge', 'on') }})",
-          "discrete_tilt": "Naklápanie hore/dole/stop bez percent, pre kryty s pevnými polohami lamiel"
+          "discrete_tilt": "Naklápanie hore/dole/stop bez percent, pre kryty s pevnými polohami lamiel",
+          "position_via_wrapper": "Len ak obalená roleta naozaj vie ísť na ľubovoľnú pozíciu (veľa rolet, napr. cez HomeKit, pozície hlási, ale vie len otvoriť/zatvoriť). Vypnuté: otvoriť/zatvoriť a stop po vypočítanom čase"
         }
       },
       "migrate_yaml": {
@@ -88,7 +90,11 @@
           "tilt_close_script_entity_id": "Script pre naklápanie dole (voliteľné)",
           "tilt_stop_script_entity_id": "Script pre zastavenie naklápania (voliteľné)",
           "cover_entity_id": "Entita krytu",
-          "availability_template": "Šablóna dostupnosti (voliteľné)"
+          "availability_template": "Šablóna dostupnosti (voliteľné)",
+          "position_via_wrapper": "Posielať pozície cover entite"
+        },
+        "data_description": {
+          "position_via_wrapper": "Len ak obalená roleta naozaj vie ísť na ľubovoľnú pozíciu (veľa rolet, napr. cez HomeKit, pozície hlási, ale vie len otvoriť/zatvoriť). Vypnuté: otvoriť/zatvoriť a stop po vypočítanom čase"
         }
       }
     }

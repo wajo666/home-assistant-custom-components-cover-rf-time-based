@@ -38,7 +38,8 @@
           "tilt_close_script_entity_id": "Tilt Close Script (optional)",
           "tilt_stop_script_entity_id": "Tilt Stop Script (optional)",
           "cover_entity_id": "Cover Entity",
-          "availability_template": "Availability Template (optional)"
+          "availability_template": "Availability Template (optional)",
+          "position_via_wrapper": "Send positions to the cover entity"
         },
         "data_description": {
           "travelling_time_down": "Time in seconds for the cover to fully close",
@@ -51,8 +52,9 @@
           "tilt_only_when_closed": "Only allow tilt commands when cover is fully closed",
           "discrete_tilt": "Tilt open/close/stop without a percentage control, for covers with fixed slat positions",
           "stop_script_entity_id": "Wrapper mode: used for STOP instead of the cover entity (needed when the cover cannot stop)",
-          "cover_entity_id": "Existing cover entity to wrap. If it supports positions, intermediate positions are sent to it directly",
-          "availability_template": "Template to determine cover availability (e.g. {{ is_state('binary_sensor.rf_bridge', 'on') }})"
+          "cover_entity_id": "Existing cover entity to wrap",
+          "availability_template": "Template to determine cover availability (e.g. {{ is_state('binary_sensor.rf_bridge', 'on') }})",
+          "position_via_wrapper": "Only if the wrapped cover really moves to any position (many covers, e.g. via HomeKit, advertise positions but only open/close). Off: open/close and stop after the calculated time"
         }
       }
     },
@@ -88,7 +90,11 @@
           "tilt_close_script_entity_id": "Tilt Close Script (optional)",
           "tilt_stop_script_entity_id": "Tilt Stop Script (optional)",
           "cover_entity_id": "Cover Entity",
-          "availability_template": "Availability Template (optional)"
+          "availability_template": "Availability Template (optional)",
+          "position_via_wrapper": "Send positions to the cover entity"
+        },
+        "data_description": {
+          "position_via_wrapper": "Only if the wrapped cover really moves to any position (many covers, e.g. via HomeKit, advertise positions but only open/close). Off: open/close and stop after the calculated time"
         }
       }
     }

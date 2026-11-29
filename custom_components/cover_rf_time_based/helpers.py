@@ -27,6 +27,7 @@ from .const import (
     CONF_TILT_CLOSE_SCRIPT_ENTITY_ID,
     CONF_TILT_STOP_SCRIPT_ENTITY_ID,
     CONF_COMMAND_DELAY,
+    CONF_POSITION_VIA_WRAPPER,
     DEFAULT_DEVICE_CLASS,
     DEFAULT_TRAVEL_TIME,
     DEFAULT_TILT_TIME,
@@ -36,6 +37,7 @@ from .const import (
     DEFAULT_TILT_ONLY_WHEN_CLOSED,
     DEFAULT_DISCRETE_TILT,
     DEFAULT_COMMAND_DELAY,
+    DEFAULT_POSITION_VIA_WRAPPER,
 )
 from .models import DeviceConfig, ScriptsConfig, WrapperConfig
 from .entity import CoverTimeBased
@@ -58,6 +60,7 @@ BASE_DEVICE_SCHEMA = vol.Schema({
     vol.Optional(CONF_TILT_ONLY_WHEN_CLOSED, default=DEFAULT_TILT_ONLY_WHEN_CLOSED): cv.boolean,
     vol.Optional(CONF_DISCRETE_TILT, default=DEFAULT_DISCRETE_TILT): cv.boolean,
     vol.Optional(CONF_AVAILABILITY_TEMPLATE): cv.template,
+    vol.Optional(CONF_POSITION_VIA_WRAPPER, default=DEFAULT_POSITION_VIA_WRAPPER): cv.boolean,
 })
 SCRIPT_DEVICE_SCHEMA = BASE_DEVICE_SCHEMA.extend({
     vol.Optional(CONF_OPEN_SCRIPT_ENTITY_ID): cv.entity_id,
@@ -95,6 +98,7 @@ def devices_from_config(domain_config):
             discrete_tilt=c.get(CONF_DISCRETE_TILT, DEFAULT_DISCRETE_TILT),
             availability_template=c.get(CONF_AVAILABILITY_TEMPLATE),
             command_delay=c.get(CONF_COMMAND_DELAY, DEFAULT_COMMAND_DELAY),
+            position_via_wrapper=c.get(CONF_POSITION_VIA_WRAPPER, DEFAULT_POSITION_VIA_WRAPPER),
         )
         scripts = ScriptsConfig(
             open_script=c.get(CONF_OPEN_SCRIPT_ENTITY_ID),

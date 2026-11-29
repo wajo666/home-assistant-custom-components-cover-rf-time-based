@@ -17,6 +17,7 @@ class DeviceConfig:
     discrete_tilt: bool
     availability_template: Optional[Any]
     command_delay: float
+    position_via_wrapper: bool = False
 
 @dataclass(slots=True)
 class ScriptsConfig:

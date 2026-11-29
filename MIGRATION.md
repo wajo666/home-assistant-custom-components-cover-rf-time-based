@@ -34,6 +34,7 @@ Add each cover with **Add entry**, choose the mode and copy the values:
 | `tilt_only_when_closed` | Tilt only when closed |
 | `discrete_tilt` | Discrete tilt |
 | `availability_template` | Availability template |
+| `position_via_wrapper` | Send positions to the cover entity (wrapper mode) |
 | `block_tilt_if_open` | YAML only (kept by the automatic migration) |
 
 A manually added cover gets a new unique id: remove the YAML cover first, or rename the new entity to the old entity ID afterwards.

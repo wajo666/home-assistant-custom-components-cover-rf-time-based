@@ -30,6 +30,7 @@ CONF_COVER_ENTITY_ID = 'cover_entity_id'
 CONF_AVAILABILITY_TEMPLATE = 'availability_template'
 CONF_COMMAND_DELAY = 'command_delay'
 CONF_YAML_DEVICE_ID = 'yaml_device_id'
+CONF_POSITION_VIA_WRAPPER = 'position_via_wrapper'
 
 # Attributes
 ATTR_UNCONFIRMED_STATE = 'unconfirmed_state'
@@ -53,6 +54,7 @@ DEFAULT_TILT_ONLY_WHEN_CLOSED = False
 DEFAULT_DISCRETE_TILT = False
 DEFAULT_DEVICE_CLASS = 'shutter'
 DEFAULT_COMMAND_DELAY = 0
+DEFAULT_POSITION_VIA_WRAPPER = False
 
 # Services
 SERVICE_SET_KNOWN_ACTION = 'set_known_action'

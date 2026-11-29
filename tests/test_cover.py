@@ -37,6 +37,7 @@ def make_config(**kw) -> DeviceConfig:
         discrete_tilt=False,
         availability_template=None,
         command_delay=0,
+        position_via_wrapper=False,
     )
     base.update(kw)
     return DeviceConfig(**base)
@@ -231,12 +232,24 @@ class TestScriptMode:
 
 # ------------------------------------------------------------------ wrapper / hybrid
 class TestWrapperMode:
-    async def test_intermediate_position_delegated_to_wrapped_cover(self):
+    async def test_intermediate_position_delegated_when_enabled(self):
         hass = FakeHass(wrapped_features=FEATURES_NO_STOP)
-        cover, hass, clock = make_cover(wrapped=WRAPPED, hass=hass)
+        cover, hass, clock = make_cover(make_config(position_via_wrapper=True), wrapped=WRAPPED, hass=hass)
         await cover.async_set_cover_position(position=50)
         await clock.advance(12)
         assert calls(hass) == [("cover", "set_cover_position", WRAPPED, {"position": 50})]
+        assert cover.current_cover_position == 50
+
+    async def test_default_open_and_timed_stop_script_even_if_wrapped_has_set_position(self):
+        """HomeKit covers advertise SET_POSITION but often only open/close (e.g. Bubendorff)."""
+        hass = FakeHass(wrapped_features=FEATURES_NO_STOP)
+        cover, hass, clock = make_cover(scripts=make_scripts(stop_script="script.stop"), wrapped=WRAPPED, hass=hass)
+        await cover.async_set_cover_position(position=50)
+        await clock.advance(11)
+        assert calls(hass) == [
+            ("cover", "open_cover", WRAPPED, {}),
+            ("homeassistant", "turn_on", "script.stop", {}),
+        ]
         assert cover.current_cover_position == 50
 
     async def test_ends_use_open_close(self):

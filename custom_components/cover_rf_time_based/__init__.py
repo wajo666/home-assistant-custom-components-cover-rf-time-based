@@ -1,141 +1,97 @@
 """Cover RF Time Based integration for Home Assistant.
 
-This integration provides time-based cover control with optional tilt support.
-Supports both script-based operation and wrapping existing cover entities.
+Time based covers with optional tilt support, driven by scripts or by wrapping
+an existing cover entity. Covers can be configured in the UI (config entries)
+or in YAML (``cover:`` platform ``cover_rf_time_based``).
 """
 from __future__ import annotations
 
 import logging
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.typing import ConfigType
+
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.helpers.discovery import async_load_platform
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
 
+try:  # moved from homeassistant.helpers to homeassistant.config
+    from homeassistant.config import config_per_platform
+except ImportError:  # pragma: no cover - older Home Assistant
+    from homeassistant.helpers import config_per_platform
+
 _LOGGER = logging.getLogger(__name__)
+
+PLATFORMS = [Platform.COVER]
+
+# Covers are configured in the UI or as `cover:` platform entries, never under the domain key
+CONFIG_SCHEMA = cv.platform_only_config_schema(DOMAIN)
+
+# Marker entries without a cover of their own
+_YAML_PLACEHOLDER = "yaml_config"
+_MIGRATION_MARKER = "migration_completed"  # created by versions < 2.3.0
+
+
+def _is_marker(entry: ConfigEntry) -> bool:
+    return bool(entry.data.get(_YAML_PLACEHOLDER) or entry.data.get(_MIGRATION_MARKER))
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up the Cover RF Time Based component.
+    """Set up the integration (YAML detection, cleanup of marker entries)."""
+    hass.data.setdefault(DOMAIN, {})
 
-    This is called when the integration is loaded from configuration.yaml.
-    YAML platform configurations (platform: cover_rf_time_based) are handled
-    automatically by Home Assistant's platform loader, which will call
-    async_setup_platform in cover.py.
-    """
-    _LOGGER.info("=== Cover RF Time Based Integration Setup ===")
-    _LOGGER.debug("Config keys: %s", list(config.keys()))
+    yaml_configs = [conf for platform, conf in config_per_platform(config, "cover") if platform == DOMAIN]
+    hass.data[DOMAIN]["yaml_configs"] = yaml_configs
 
-    # Initialize domain data storage
-    if DOMAIN not in hass.data:
-        hass.data[DOMAIN] = {}
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        # "Migration Complete" entries (old versions) and a YAML placeholder that
+        # is no longer needed only show up as empty covers / clutter
+        if entry.data.get(_MIGRATION_MARKER) or (entry.data.get(_YAML_PLACEHOLDER) and not yaml_configs):
+            _LOGGER.info("Removing obsolete config entry '%s'", entry.title)
+            await hass.config_entries.async_remove(entry.entry_id)
 
-    # Collect all YAML cover configs for this platform
-    yaml_configs = []
-    if "cover" in config:
-        for cover_config in config.get("cover", []):
-            if cover_config.get("platform") == DOMAIN:
-                yaml_configs.append(cover_config)
+    if not yaml_configs:
+        return True
 
-    has_yaml_config = len(yaml_configs) > 0
-
-    if has_yaml_config:
-        _LOGGER.info("YAML configuration detected with %d platform entries", len(yaml_configs))
-
-        # Store YAML configs for potential migration
-        hass.data[DOMAIN]["yaml_configs"] = yaml_configs
-
-        # Check if we should offer automatic migration
-        existing_entries = hass.config_entries.async_entries(DOMAIN)
-        yaml_placeholder_exists = any(
-            entry.source == "import" and entry.data.get("yaml_config")
-            for entry in existing_entries
+    entries = hass.config_entries.async_entries(DOMAIN)
+    if not any(entry.data.get(_YAML_PLACEHOLDER) for entry in entries):
+        # Makes the integration (and the migration option) visible in the UI
+        hass.async_create_task(
+            hass.config_entries.flow.async_init(DOMAIN, context={"source": "import"}, data={_YAML_PLACEHOLDER: True})
         )
 
-        # Count how many devices are in YAML
-        total_yaml_devices = sum(
-            len(cfg.get("devices", {})) for cfg in yaml_configs
+    total_yaml_devices = sum(len(cfg.get("devices", {})) for cfg in yaml_configs)
+    ui_covers = [entry for entry in entries if not _is_marker(entry)]
+    if total_yaml_devices > len(ui_covers):
+        persistent_notification.async_create(
+            hass,
+            f"**Cover Time Based**: {total_yaml_devices} cover(s) are configured in YAML.\n\n"
+            "They keep working, but they can be migrated to the UI: "
+            "**Settings** → **Devices & Services** → **Cover Time Based** → **Add entry** → **Migrate**.",
+            title="Cover Time Based - migration available",
+            notification_id=f"{DOMAIN}_migration_available",
         )
-
-        # Count how many actual config entries we have (excluding placeholder)
-        actual_entries = [
-            entry for entry in existing_entries
-            if not entry.data.get("yaml_config")
-        ]
-
-        _LOGGER.info(
-            "Found %d YAML devices and %d UI config entries",
-            total_yaml_devices,
-            len(actual_entries)
-        )
-
-        # If no placeholder exists yet, create one
-        if not yaml_placeholder_exists:
-            _LOGGER.info("Creating placeholder config entry to make integration visible in UI")
-            hass.async_create_task(
-                hass.config_entries.flow.async_init(
-                    DOMAIN,
-                    context={"source": "import"},
-                    data={"yaml_config": True},
-                )
-            )
-
-        # Offer migration if we have YAML devices but fewer UI entries
-        if total_yaml_devices > len(actual_entries):
-            _LOGGER.info(
-                "Automatic migration available: %d YAML devices can be migrated to UI",
-                total_yaml_devices - len(actual_entries)
-            )
-
-            # Create a persistent notification about migration
-            await hass.services.async_call(
-                "persistent_notification",
-                "create",
-                {
-                    "message": f"**Cover Time Based**: You have {total_yaml_devices} cover(s) configured in YAML.\n\n"
-                               f"You can migrate them to UI configuration for easier management.\n\n"
-                               f"The integration will continue to work with YAML, but UI configuration "
-                               f"provides a better experience with live updates and validation.\n\n"
-                               f"To migrate, go to **Settings** → **Devices & Services** → **Cover Time Based**.",
-                    "title": "Cover Time Based - Migration Available",
-                    "notification_id": f"{DOMAIN}_migration_available",
-                },
-            )
-
-    _LOGGER.info("Integration setup complete")
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Cover RF Time Based from a config entry."""
-    _LOGGER.info("Setting up cover_rf_time_based config entry: %s", entry.title)
-
-    # If this is a YAML import entry, don't forward to platform
-    # YAML entities are loaded via async_setup_platform in cover.py
-    if entry.data.get("yaml_config"):
-        _LOGGER.info("This is a YAML configuration placeholder entry - entities loaded via platform setup")
+    """Set up a cover from a config entry."""
+    if _is_marker(entry):
         return True
-
-    # For UI-configured entries, forward the setup to the cover platform
-    await hass.config_entries.async_forward_entry_setups(entry, ["cover"])
-
-    # Register update listener for options changes
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
-
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    _LOGGER.info("Unloading cover_rf_time_based config entry: %s", entry.title)
-
-    return await hass.config_entries.async_unload_platforms(entry, ["cover"])
+    if _is_marker(entry):
+        return True
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry when options change."""
+    """Reload a config entry when its options change."""
     await hass.config_entries.async_reload(entry.entry_id)
-
-
-

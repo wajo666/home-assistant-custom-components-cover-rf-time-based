@@ -1,11 +1,17 @@
 {
   "domain": "cover_rf_time_based",
   "name": "Cover Time Based (script/entity)",
-  "version": "2.2.6",
+  "codeowners": [
+    "@davidramosweb",
+    "@nagyrobi",
+    "@Alfiegerner",
+    "@wajo666"
+  ],
+  "config_flow": true,
   "documentation": "https://github.com/wajo666/home-assistant-custom-components-cover-rf-time-based",
-  "issue_tracker": "https://github.com/wajo666/home-assistant-custom-components-cover-rf-time-based/issues",
+  "integration_type": "device",
   "iot_class": "assumed_state",
-  "codeowners": ["@davidramosweb", "@nagyrobi", "@Alfiegerner", "@wajo666"],
+  "issue_tracker": "https://github.com/wajo666/home-assistant-custom-components-cover-rf-time-based/issues",
   "requirements": [],
-  "config_flow": true
+  "version": "2.3.0"
 }

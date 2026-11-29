@@ -5,7 +5,8 @@
         "title": "Vyberte režim konfigurácie",
         "description": "Vyberte spôsob konfigurácie krytu.",
         "data": {
-          "mode": "Režim konfigurácie"
+          "mode": "Režim konfigurácie",
+          "action": "Akcia"
         }
       },
       "device_config": {
@@ -41,9 +42,17 @@
           "send_stop_at_ends": "Poslať príkaz stop pri dosiahnutí úplne otvorenej/zatvorenej pozície",
           "always_confident": "Vždy považovať pozíciu za istú (bez neistoty)",
           "tilt_only_when_closed": "Povoliť naklápanie len keď je kryt úplne zatvorený",
-          "stop_script_entity_id": "Záložný stop script pre wrapper režim ak cover entita nepodporuje stop",
-          "cover_entity_id": "Existujúca cover entita na obalenie (pre wrapper/hybrid režim)",
-          "availability_template": "Šablóna na určenie dostupnosti krytu (napr. {{ is_state('binary_sensor.rf_bridge', 'on') }})"
+          "stop_script_entity_id": "Wrapper režim: použije sa na STOP namiesto cover entity (potrebné, keď cover nevie zastaviť)",
+          "cover_entity_id": "Existujúca cover entita na obalenie. Ak podporuje pozície, medzipozície sa jej posielajú priamo",
+          "availability_template": "Šablóna na určenie dostupnosti krytu (napr. {{ is_state('binary_sensor.rf_bridge', 'on') }})",
+          "discrete_tilt": "Naklápanie hore/dole/stop bez percent, pre kryty s pevnými polohami lamiel"
+        }
+      },
+      "migrate_yaml": {
+        "title": "Migrácia YAML konfigurácie do UI",
+        "description": "Presunie {device_count} kryt(ov) z YAML konfigurácie do UI.\n\nPo migrácii:\n- kryty spravujete v UI\n- zmeny platia bez reštartu\n- YAML konfiguráciu potom odstráňte\n- entity a ich ID ostanú rovnaké\n\nPokračovať?",
+        "data": {
+          "confirm": "Potvrdiť migráciu"
         }
       }
     },
@@ -52,7 +61,9 @@
       "missing_cover_entity": "Entita krytu je povinná pre režim wrappera."
     },
     "abort": {
-      "already_configured": "Kryt s týmto názvom je už nakonfigurovaný."
+      "already_configured": "Kryt s týmto názvom je už nakonfigurovaný.",
+      "migration_cancelled": "Migrácia YAML bola zrušená.",
+      "migration_complete": "YAML kryty boli presunuté. Odstráňte cover_rf_time_based z YAML konfigurácie a reštartujte."
     }
   },
   "options": {
@@ -78,6 +89,50 @@
           "tilt_stop_script_entity_id": "Script pre zastavenie naklápania (voliteľné)",
           "cover_entity_id": "Entita krytu",
           "availability_template": "Šablóna dostupnosti (voliteľné)"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_known_position": {
+      "name": "Nastaviť známu pozíciu",
+      "description": "Nastaví pozíciu zistenú mimo tejto integrácie (napr. zo senzora) bez odoslania príkazu.",
+      "fields": {
+        "position": {
+          "name": "Pozícia",
+          "description": "Pozícia krytu, 0 (zatvorený) až 100 (otvorený)."
+        },
+        "tilt_position": {
+          "name": "Naklopenie",
+          "description": "Naklopenie lamiel, 0 až 100."
+        },
+        "confident": {
+          "name": "Istá",
+          "description": "Pozícia je potvrdená (napr. kontaktným senzorom), stav nie je odhadovaný."
+        },
+        "position_type": {
+          "name": "Typ pozície",
+          "description": "target: plynulý presun z aktuálnej pozície; current: nastaviť hneď."
+        }
+      }
+    },
+    "set_known_action": {
+      "name": "Nastaviť známu akciu",
+      "description": "Oznámi krytu, že bol otvorený, zatvorený alebo zastavený mimo Home Assistanta (napr. ovládačom), bez odoslania príkazu.",
+      "fields": {
+        "action": {
+          "name": "Akcia",
+          "description": "open, close alebo stop."
+        }
+      }
+    },
+    "send_command": {
+      "name": "Poslať príkaz",
+      "description": "Pošle príkaz krytu (rovnako ako príslušná akcia cover).",
+      "fields": {
+        "command": {
+          "name": "Príkaz",
+          "description": "Príkaz na odoslanie."
         }
       }
     }

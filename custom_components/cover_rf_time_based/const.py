@@ -4,7 +4,7 @@ from datetime import timedelta
 DOMAIN = "cover_rf_time_based"
 
 # Warning / log messages
-TILT_BLOCKED_LOG = "Tilt command ignored for '%s'. Main cover is not fully closed (position: %d) and tilt_only_when_closed is True."
+TILT_BLOCKED_LOG = "Tilt command ignored for '%s' at position %d (tilt_only_when_closed / block_tilt_if_open)"
 
 # Configuration keys
 CONF_NAME = 'name'
@@ -29,6 +29,7 @@ CONF_TILT_STOP_SCRIPT_ENTITY_ID = 'tilt_stop_script_entity_id'
 CONF_COVER_ENTITY_ID = 'cover_entity_id'
 CONF_AVAILABILITY_TEMPLATE = 'availability_template'
 CONF_COMMAND_DELAY = 'command_delay'
+CONF_YAML_DEVICE_ID = 'yaml_device_id'
 
 # Attributes
 ATTR_UNCONFIRMED_STATE = 'unconfirmed_state'

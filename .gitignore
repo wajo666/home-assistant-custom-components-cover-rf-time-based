@@ -29,10 +29,10 @@ htmlcov/
 *.tmp
 .backup
 
-# Test scripts (development only)
-test_*.py
-verify_*.py
-final_verification.py
+# Ad-hoc scripts in the repository root (tests live in tests/)
+/test_*.py
+/verify_*.py
+/final_verification.py
 
 # Release helper files (not needed in repo)
 TODO_RELEASE.md

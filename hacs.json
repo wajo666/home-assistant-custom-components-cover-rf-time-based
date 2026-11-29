@@ -2,6 +2,5 @@
   "name": "Cover Time Based (script/entity)",
   "content_in_root": false,
   "render_readme": true,
-  "domains": ["cover"],
-  "homeassistant": "2024.1.0"
+  "homeassistant": "2024.11.0"
 }

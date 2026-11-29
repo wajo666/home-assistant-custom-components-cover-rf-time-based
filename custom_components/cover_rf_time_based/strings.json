@@ -49,9 +49,9 @@
           "send_stop_at_ends": "Send stop command when reaching fully open/closed positions",
           "always_confident": "Always treat position as confident (no uncertainty)",
           "tilt_only_when_closed": "Only allow tilt commands when cover is fully closed",
-          "discrete_tilt": "Use directional tilt actions without a percentage control, for covers with discrete slat positions",
-          "stop_script_entity_id": "Fallback stop script for wrapper mode if cover entity doesn't support stop",
-          "cover_entity_id": "Existing cover entity to wrap (for wrapper/hybrid mode)",
+          "discrete_tilt": "Tilt open/close/stop without a percentage control, for covers with fixed slat positions",
+          "stop_script_entity_id": "Wrapper mode: used for STOP instead of the cover entity (needed when the cover cannot stop)",
+          "cover_entity_id": "Existing cover entity to wrap. If it supports positions, intermediate positions are sent to it directly",
           "availability_template": "Template to determine cover availability (e.g. {{ is_state('binary_sensor.rf_bridge', 'on') }})"
         }
       }
@@ -62,7 +62,8 @@
     },
     "abort": {
       "already_configured": "A cover with this name is already configured.",
-      "migration_cancelled": "YAML migration was cancelled."
+      "migration_cancelled": "YAML migration was cancelled.",
+      "migration_complete": "YAML covers were migrated. Remove the cover_rf_time_based entries from your YAML configuration and restart."
     }
   },
   "options": {
@@ -88,6 +89,50 @@
           "tilt_stop_script_entity_id": "Tilt Stop Script (optional)",
           "cover_entity_id": "Cover Entity",
           "availability_template": "Availability Template (optional)"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_known_position": {
+      "name": "Set known position",
+      "description": "Sets a position obtained outside of this integration (e.g. from a sensor) without sending any command.",
+      "fields": {
+        "position": {
+          "name": "Position",
+          "description": "Cover position, 0 (closed) to 100 (open)."
+        },
+        "tilt_position": {
+          "name": "Tilt position",
+          "description": "Tilt position, 0 to 100."
+        },
+        "confident": {
+          "name": "Confident",
+          "description": "The position is confirmed (e.g. by a contact sensor), so the state is not assumed."
+        },
+        "position_type": {
+          "name": "Position type",
+          "description": "target: animate from the current position to the given one; current: set it immediately."
+        }
+      }
+    },
+    "set_known_action": {
+      "name": "Set known action",
+      "description": "Tells the cover that it was opened, closed or stopped outside of Home Assistant (e.g. by a remote), without sending any command.",
+      "fields": {
+        "action": {
+          "name": "Action",
+          "description": "open, close or stop."
+        }
+      }
+    },
+    "send_command": {
+      "name": "Send command",
+      "description": "Sends a cover command (same as the matching cover action).",
+      "fields": {
+        "command": {
+          "name": "Command",
+          "description": "Command to send."
         }
       }
     }

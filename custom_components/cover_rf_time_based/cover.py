@@ -14,6 +14,7 @@ from .const import (
     ATTR_CONFIDENT,
     ATTR_POSITION_TYPE,
     ATTR_POSITION_TYPE_TARGET,
+    ATTR_POSITION_TYPE_CURRENT,
     ATTR_ACTION,
     ATTR_COMMAND,
     SERVICE_SET_KNOWN_ACTION,
@@ -38,6 +39,7 @@ from .const import (
     CONF_TILT_STOP_SCRIPT_ENTITY_ID,
     CONF_COMMAND_DELAY,
     CONF_AVAILABILITY_TEMPLATE,
+    CONF_YAML_DEVICE_ID,
     DEFAULT_DEVICE_CLASS,
     DEFAULT_TRAVEL_TIME,
     DEFAULT_TILT_TIME,
@@ -61,7 +63,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up cover from a config entry."""
-    _LOGGER.info("Setting up cover_rf_time_based from config entry: %s", entry.title)
+    _LOGGER.debug("Setting up cover_rf_time_based from config entry: %s", entry.title)
 
     # Merge data and options (options take precedence)
     config_data = {**entry.data, **entry.options}
@@ -106,8 +108,9 @@ async def async_setup_entry(
         cover_entity_id=config_data.get(CONF_COVER_ENTITY_ID),
     )
 
-    # Use entry_id as device_id for config flow entries
-    device_id = entry.entry_id
+    # entry_id identifies UI covers; covers migrated from YAML keep their YAML id
+    # (same unique_id, so the existing entity and its history are taken over)
+    device_id = config_data.get(CONF_YAML_DEVICE_ID) or entry.entry_id
 
     entity = CoverTimeBased(device_id, device_config, scripts_config, wrapper_config)
     async_add_entities([entity])
@@ -115,14 +118,10 @@ async def async_setup_entry(
     # Register services
     await _async_register_services(hass)
 
-    _LOGGER.info("Config entry setup complete for: %s", entry.title)
 
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
     """Set up cover from YAML configuration."""
-    _LOGGER.info("=== YAML Platform Setup Started ===")
-    _LOGGER.info("Config: %s", config)
-    _LOGGER.info("Discovery info: %s", discovery_info)
 
     try:
         entities = devices_from_config(config)
@@ -130,14 +129,13 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
             _LOGGER.warning("No entities to add (duplicates skipped or empty config)")
         else:
             async_add_entities(entities)
-            _LOGGER.info("Added %d entities from YAML", len(entities))
+            _LOGGER.debug("Added %d entities from YAML", len(entities))
     except Exception as ex:
         _LOGGER.error("Setup failed: %s", ex, exc_info=True)
         return False
 
     await _async_register_services(hass)
 
-    _LOGGER.info("cover_rf_time_based YAML setup complete")
     return True
 
 
@@ -155,13 +153,15 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             vol.Optional(ATTR_POSITION): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
             vol.Optional(ATTR_TILT_POSITION): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
             vol.Optional(ATTR_CONFIDENT, default=False): cv.boolean,
-            vol.Optional(ATTR_POSITION_TYPE, default=ATTR_POSITION_TYPE_TARGET): cv.string,
+            vol.Optional(ATTR_POSITION_TYPE, default=ATTR_POSITION_TYPE_TARGET): vol.In(
+                [ATTR_POSITION_TYPE_TARGET, ATTR_POSITION_TYPE_CURRENT]
+            ),
         },
         "async_set_known_position",
     )
     platform.async_register_entity_service(
         SERVICE_SET_KNOWN_ACTION,
-        {vol.Required(ATTR_ACTION): cv.string},
+        {vol.Required(ATTR_ACTION): vol.In(["open", "close", "stop"])},
         "async_set_known_action",
     )
     platform.async_register_entity_service(

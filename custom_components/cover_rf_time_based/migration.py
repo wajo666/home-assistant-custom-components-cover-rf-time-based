@@ -28,6 +28,9 @@ from .const import (
     CONF_TILT_STOP_SCRIPT_ENTITY_ID,
     CONF_COMMAND_DELAY,
     CONF_AVAILABILITY_TEMPLATE,
+    CONF_DISCRETE_TILT,
+    CONF_YAML_DEVICE_ID,
+    DEFAULT_DISCRETE_TILT,
     DEFAULT_DEVICE_CLASS,
     DEFAULT_TRAVEL_TIME,
     DEFAULT_TILT_TIME,
@@ -133,23 +136,25 @@ async def _convert_yaml_device_to_ui(
             CONF_ALWAYS_CONFIDENT: yaml_config.get(CONF_ALWAYS_CONFIDENT, DEFAULT_ALWAYS_CONFIDENT),
             CONF_BLOCK_TILT_IF_OPEN: yaml_config.get(CONF_BLOCK_TILT_IF_OPEN, DEFAULT_BLOCK_TILT_IF_OPEN),
             CONF_TILT_ONLY_WHEN_CLOSED: yaml_config.get(CONF_TILT_ONLY_WHEN_CLOSED, DEFAULT_TILT_ONLY_WHEN_CLOSED),
+            CONF_DISCRETE_TILT: yaml_config.get(CONF_DISCRETE_TILT, DEFAULT_DISCRETE_TILT),
+            # Keeps the YAML unique_id, so the entity (id, history) is taken over
+            CONF_YAML_DEVICE_ID: device_id,
         }
 
-        # Add mode-specific fields
         if mode == MODE_WRAPPER:
             ui_config[CONF_COVER_ENTITY_ID] = yaml_config[CONF_COVER_ENTITY_ID]
-        else:  # MODE_SCRIPT
-            ui_config[CONF_OPEN_SCRIPT_ENTITY_ID] = yaml_config.get(CONF_OPEN_SCRIPT_ENTITY_ID)
-            ui_config[CONF_CLOSE_SCRIPT_ENTITY_ID] = yaml_config.get(CONF_CLOSE_SCRIPT_ENTITY_ID)
-            ui_config[CONF_STOP_SCRIPT_ENTITY_ID] = yaml_config.get(CONF_STOP_SCRIPT_ENTITY_ID)
 
-        # Add optional tilt scripts (available in both modes)
-        if CONF_TILT_OPEN_SCRIPT_ENTITY_ID in yaml_config:
-            ui_config[CONF_TILT_OPEN_SCRIPT_ENTITY_ID] = yaml_config[CONF_TILT_OPEN_SCRIPT_ENTITY_ID]
-        if CONF_TILT_CLOSE_SCRIPT_ENTITY_ID in yaml_config:
-            ui_config[CONF_TILT_CLOSE_SCRIPT_ENTITY_ID] = yaml_config[CONF_TILT_CLOSE_SCRIPT_ENTITY_ID]
-        if CONF_TILT_STOP_SCRIPT_ENTITY_ID in yaml_config:
-            ui_config[CONF_TILT_STOP_SCRIPT_ENTITY_ID] = yaml_config[CONF_TILT_STOP_SCRIPT_ENTITY_ID]
+        # Copy every configured script (a stop script is common in wrapper mode too)
+        for key in (
+            CONF_OPEN_SCRIPT_ENTITY_ID,
+            CONF_CLOSE_SCRIPT_ENTITY_ID,
+            CONF_STOP_SCRIPT_ENTITY_ID,
+            CONF_TILT_OPEN_SCRIPT_ENTITY_ID,
+            CONF_TILT_CLOSE_SCRIPT_ENTITY_ID,
+            CONF_TILT_STOP_SCRIPT_ENTITY_ID,
+        ):
+            if yaml_config.get(key):
+                ui_config[key] = yaml_config[key]
 
         # Handle availability template
         if CONF_AVAILABILITY_TEMPLATE in yaml_config:
@@ -166,66 +171,4 @@ async def _convert_yaml_device_to_ui(
     except Exception as ex:
         _LOGGER.error("Failed to convert device %s: %s", device_id, ex, exc_info=True)
         return None
-
-
-def get_migration_instructions(yaml_config: dict[str, Any]) -> str:
-    """Generate migration instructions for the user.
-
-    Args:
-        yaml_config: The YAML configuration
-
-    Returns:
-        Formatted migration instructions
-    """
-    devices = yaml_config.get("devices", {})
-    device_count = len(devices)
-
-    instructions = f"""
-# YAML to UI Migration Instructions
-
-You have {device_count} cover(s) configured in YAML that can be migrated to UI configuration.
-
-## Automatic Migration
-
-To automatically migrate your YAML configuration to UI:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Cover Time Based** integration
-3. Click **Configure**
-4. Select **Migrate from YAML**
-5. Review and confirm the migration
-
-## Manual Migration
-
-If you prefer to migrate manually:
-
-"""
-
-    for device_id, device_config in devices.items():
-        name = device_config.get(CONF_NAME, device_id)
-        has_cover_entity = CONF_COVER_ENTITY_ID in device_config
-        mode = "Wrapper" if has_cover_entity else "Script-based"
-
-        instructions += f"""
-### {name}
-- **Mode**: {mode}
-- **Device Class**: {device_config.get(CONF_DEVICE_CLASS, DEFAULT_DEVICE_CLASS)}
-- **Travel Time Down**: {device_config.get(CONF_TRAVELLING_TIME_DOWN, DEFAULT_TRAVEL_TIME)}s
-- **Travel Time Up**: {device_config.get(CONF_TRAVELLING_TIME_UP, DEFAULT_TRAVEL_TIME)}s
-"""
-
-        if CONF_TILTING_TIME_DOWN in device_config or CONF_TILTING_TIME_UP in device_config:
-            instructions += f"""- **Tilt Time Down**: {device_config.get(CONF_TILTING_TIME_DOWN, DEFAULT_TILT_TIME)}s
-- **Tilt Time Up**: {device_config.get(CONF_TILTING_TIME_UP, DEFAULT_TILT_TIME)}s
-"""
-
-    instructions += """
-## After Migration
-
-Once migrated to UI, you can safely remove the YAML configuration from `configuration.yaml`.
-
-**Note**: Entity IDs should remain the same if you use the same device names.
-"""
-
-    return instructions
 

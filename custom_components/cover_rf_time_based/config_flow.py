@@ -7,9 +7,9 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import callback
 from homeassistant.helpers import selector
-from homeassistant.data_entry_flow import FlowResult
 
 from .const import (
     CONF_NAME,
@@ -54,13 +54,13 @@ class CoverRfTimeBasedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    async def async_step_import(self, import_data: dict[str, Any]) -> FlowResult:
+    async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
         """Handle import from YAML configuration.
 
         This can either create individual device entries or a placeholder.
         When device_config is provided, it creates a proper config entry for that device.
         """
-        _LOGGER.info("Import step called with data: %s", import_data)
+        _LOGGER.debug("Import step called with data: %s", import_data)
 
         # Check if this is a device import (from automatic migration)
         if "device_config" in import_data:
@@ -101,7 +101,7 @@ class CoverRfTimeBasedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the initial step - choose mode or migrate."""
         if user_input is not None:
             if user_input.get("action") == "migrate":
@@ -144,7 +144,7 @@ class CoverRfTimeBasedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_migrate_yaml(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle YAML to UI migration."""
         if user_input is not None:
             if user_input.get("confirm"):
@@ -163,10 +163,8 @@ class CoverRfTimeBasedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     {"notification_id": f"{DOMAIN}_migration_available"},
                 )
 
-                return self.async_create_entry(
-                    title="Migration Complete",
-                    data={"migration_completed": True},
-                )
+                # No config entry for the migration itself (it would become an empty cover)
+                return self.async_abort(reason="migration_complete")
             else:
                 return self.async_abort(reason="migration_cancelled")
 
@@ -186,7 +184,7 @@ class CoverRfTimeBasedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_device_config(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle device configuration step."""
         errors = {}
 
@@ -352,18 +350,24 @@ class CoverRfTimeBasedOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Manage the options."""
         # config_entry is automatically available via self.config_entry from parent class
         # mode is determined from config_entry.data
         mode = self.config_entry.data.get(CONF_MODE, MODE_SCRIPT)
 
         if user_input is not None:
-            # Start with core fields that must be preserved
+            # Keep everything the form does not edit (name, mode, yaml_device_id,
+            # block_tilt_if_open, ...); fields shown in the form are replaced, and
+            # cleared fields are removed
+            schema = (
+                self._get_script_options_schema() if mode == MODE_SCRIPT else self._get_wrapper_options_schema()
+            )
+            editable = {str(key) for key in schema.schema}
             updated_data = {
-                CONF_NAME: self.config_entry.data.get(CONF_NAME),
-                CONF_MODE: self.config_entry.data.get(CONF_MODE, MODE_SCRIPT),
+                key: value for key, value in self.config_entry.data.items() if key not in editable
             }
+            updated_data.setdefault(CONF_MODE, mode)
 
             # Add all values from user_input, filtering out None and empty strings
             for key, value in user_input.items():
@@ -478,7 +482,7 @@ class CoverRfTimeBasedOptionsFlow(config_entries.OptionsFlow):
             ): selector.BooleanSelector(),
             vol.Optional(
                 CONF_AVAILABILITY_TEMPLATE,
-                default=self._get_current_value(CONF_AVAILABILITY_TEMPLATE)
+                description={"suggested_value": self._get_current_value(CONF_AVAILABILITY_TEMPLATE)},
             ): selector.TemplateSelector(),
         })
 

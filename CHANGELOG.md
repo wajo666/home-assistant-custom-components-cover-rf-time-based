@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] - 2026-11-29
+
+### Fixed
+- **Stop always works**: STOP (and tilt STOP) is now sent even when Home Assistant thinks the cover is idle. Before, Stop did nothing after the cover had been started by a remote, wall switch or the wrapped cover's own app.
+- **Discrete tilt / wrapper**: a position reported by the wrapped cover during a tilt movement was dropped. With discrete slats (*tilt close* = cover closes) the cover then stayed "open". Main position and tilt now follow the wrapped cover independently.
+- **Tilt position is restored** after a restart (was always 0).
+- **Set position to the current position while moving** sent STOP but the calculated position kept moving.
+- **`command_delay`** now also affects the displayed position and the position after a manual stop (it was only used in dead code).
+- **`block_tilt_if_open`** did nothing; it now ignores tilt commands while the cover is fully open.
+- **`tilt_only_when_closed`** now resets tilt to 0 when the cover opens, as documented.
+- **YAML migration** no longer creates a "Migration Complete" entry that showed up as an empty cover; existing ones are removed automatically. The *YAML Configuration* placeholder is removed once no YAML covers are left.
+- **YAML migration** keeps the stop script in wrapper mode, `discrete_tilt` and all scripts, and keeps the YAML unique id, so entity IDs and history are preserved.
+- **Options flow** no longer drops settings it does not show (`block_tilt_if_open`, migrated unique id) and handles a cleared availability template.
+- Commands the wrapped cover does not support (e.g. STOP on a HomeKit cover) are no longer sent; a warning explains which script to configure.
+- Tilt position is reported as an integer; positions are rounded instead of truncated.
+- Minimum Home Assistant version corrected to 2024.11 (required by the options flow).
+
+### Added
+- **Wrapper mode: direct positioning.** Intermediate positions are sent to the wrapped cover via `set_cover_position` when it supports it, so it stops exactly by itself (no timed STOP or stop script needed).
+- Service descriptions with selectors (`tilt_position` was missing in `set_known_position`); services validate `position_type`, `action`.
+- Tests (35) and CI: hassfest, HACS validation and pytest.
+
+### Changed
+- README, info.md and MIGRATION.md rewritten (no "HACS Default" badge: install as a HACS custom repository).
+- Much less logging at INFO level (no full configuration dump on every start).
+- Removed dead code (`calculate_position`, `update_position`, `PositionType`, unused migration instructions).
+
 ## [2.2.6] - 2026-09-30
 
 ### Added

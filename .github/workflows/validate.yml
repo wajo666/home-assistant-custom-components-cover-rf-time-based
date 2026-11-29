@@ -20,7 +20,9 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands
+          # brands: no icon yet; license: the upstream projects publish no license,
+          # so this fork cannot add one on their behalf
+          ignore: brands license
 
   tests:
     runs-on: ubuntu-latest
